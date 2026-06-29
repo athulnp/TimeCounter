@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IST Clock</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Orbitron', monospace;
+    }
+
+    /* ── Orb glows ── */
+    .orb {
+      position: fixed; z-index: 0; border-radius: 50%; pointer-events: none;
+      filter: blur(90px);
+    }
+    .orb-1 {
+      width: 800px; height: 800px;
+      background: radial-gradient(circle, rgba(0,100,255,0.18) 0%, transparent 65%);
+      top: -250px; left: -250px;
+      animation: orbFloat1 20s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(160,0,255,0.14) 0%, transparent 65%);
+      bottom: -220px; right: -220px;
+      animation: orbFloat2 25s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,200,160,0.09) 0%, transparent 65%);
+      top: 50%; left: 50%; transform: translate(-50%,-50%);
+      animation: orbFloat3 30s ease-in-out infinite alternate;
+    }
+
+    @keyframes orbFloat1 { to { transform: translate(100px, 80px) scale(1.1); } }
+    @keyframes orbFloat2 { to { transform: translate(-80px, -60px) scale(1.15); } }
+    @keyframes orbFloat3 { to { transform: translate(-44%, -46%) scale(1.2); } }
+
+    /* ── Scanlines ── */
+    .scanlines {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom, transparent 0px, transparent 3px,
+        rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px
+      );
+    }
+
+    /* ── Fullscreen button ── */
+    .fs-btn {
+      position: fixed;
+      top: 22px; right: 22px;
+      z-index: 100;
+      width: 46px; height: 46px;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.07);
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.25s ease;
+      color: rgba(255,255,255,0.7);
+    }
+    .fs-btn:hover {
+      border-color: rgba(255,255,255,0.5);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(100,180,255,0.2);
+    }
+    .fs-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+    /* ── Main card ── */
+    .card {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 60px 80px 52px;
+      border-radius: 32px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: linear-gradient(
+        145deg,
+        rgba(255,255,255,0.06) 0%,
+        rgba(255,255,255,0.02) 50%,
+        rgba(255,255,255,0.05) 100%
+      );
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.05),
+        0 60px 120px rgba(0,0,0,0.9),
+        inset 0 1px 0 rgba(255,255,255,0.14),
+        inset 0 -1px 0 rgba(255,255,255,0.04);
+      backdrop-filter: blur(6px);
+    }
+
+    /* Corner accents */
+    .corner {
+      position: absolute;
+      width: 24px; height: 24px;
+      pointer-events: none;
+    }
+    .corner-tl { top: -1px; left: -1px;
+      border-top: 2px solid rgba(80,160,255,0.8);
+      border-left: 2px solid rgba(80,160,255,0.8);
+      border-radius: 32px 0 0 0; }
+    .corner-tr { top: -1px; right: -1px;
+      border-top: 2px solid rgba(80,160,255,0.4);
+      border-right: 2px solid rgba(80,160,255,0.4);
+      border-radius: 0 32px 0 0; }
+    .corner-bl { bottom: -1px; left: -1px;
+      border-bottom: 2px solid rgba(160,80,255,0.4);
+      border-left: 2px solid rgba(160,80,255,0.4);
+      border-radius: 0 0 0 32px; }
+    .corner-br { bottom: -1px; right: -1px;
+      border-bottom: 2px solid rgba(160,80,255,0.8);
+      border-right: 2px solid rgba(160,80,255,0.8);
+      border-radius: 0 0 32px 0; }
+
+    /* ── Header ── */
+    .header {
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 44px;
+    }
+    .header-line {
+      height: 1px; width: 55px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4));
+    }
+    .header-line.right {
+      background: linear-gradient(90deg, rgba(255,255,255,0.4), transparent);
+    }
+    .header-text {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 0.72rem;
+      letter-spacing: 0.52em;
+      color: rgba(255,255,255,0.6);
+      text-transform: uppercase;
+    }
+
+    /* ── Time ── */
+    .time-wrap {
+      display: flex; align-items: flex-start;
+      line-height: 1; margin-bottom: 4px;
+    }
+
+    #timeDisplay {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: clamp(3.8rem, 12vw, 9.5rem);
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow:
+        0 0 20px rgba(180,210,255,0.6),
+        0 0 50px rgba(120,170,255,0.3),
+        0 0 90px rgba(100,140,255,0.15);
+    }
+
+    .ampm-col {
+      display: flex; flex-direction: column; align-items: flex-start;
+      margin-left: 18px; margin-top: 14px; gap: 10px;
+    }
+    #ampmDisplay {
+      font-family: 'Orbitron', monospace;
+      font-weight: 700;
+      font-size: clamp(1rem, 2.2vw, 1.5rem);
+      letter-spacing: 0.12em;
+      color: rgba(255,255,255,0.75);
+      text-shadow: 0 0 14px rgba(180,210,255,0.5);
+    }
+    .ist-pill {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 0.68rem;
+      letter-spacing: 0.28em;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(80,180,255,0.55);
+      color: rgba(120,200,255,0.95);
+      background: rgba(60,140,255,0.12);
+      white-space: nowrap;
+      text-shadow: 0 0 10px rgba(80,180,255,0.5);
+    }
+
+    /* ── Divider ── */
+    .divider {
+      width: 100%; height: 1px; margin: 34px 0;
+      background: linear-gradient(
+        90deg, transparent 0%,
+        rgba(255,255,255,0.15) 20%,
+        rgba(255,255,255,0.3) 50%,
+        rgba(255,255,255,0.15) 80%,
+        transparent 100%
+      );
+    }
+
+    /* ── Date ── */
+    #dateDisplay {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: clamp(1.1rem, 2.4vw, 1.55rem);
+      letter-spacing: 0.38em;
+      color: rgba(255,255,255,0.75);
+      text-transform: uppercase;
+      text-shadow: 0 0 16px rgba(200,220,255,0.25);
+    }
+
+    /* ── Seconds section ── */
+    .sec-section {
+      margin-top: 34px; width: 100%;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .sec-row {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .sec-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 0.62rem;
+      letter-spacing: 0.4em;
+      color: rgba(255,255,255,0.4);
+      text-transform: uppercase;
+    }
+    #secNum {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.62rem;
+      color: rgba(255,255,255,0.5);
+      letter-spacing: 0.06em;
+    }
+    .bar-track {
+      width: 100%; height: 3px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 3px; overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; border-radius: 3px;
+      background: linear-gradient(90deg,
+        rgba(60,150,255,1) 0%,
+        rgba(140,80,255,1) 50%,
+        rgba(220,60,255,1) 100%
+      );
+      box-shadow: 0 0 12px rgba(140,100,255,0.7);
+      transition: width 0.92s linear;
+    }
+
+    /* ── Tick marks ── */
+    .ticks {
+      display: flex; gap: 4px; margin-top: 6px;
+    }
+    .tick {
+      flex: 1; height: 4px; border-radius: 2px;
+      background: rgba(255,255,255,0.07);
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+    .tick.on {
+      background: linear-gradient(90deg, rgba(80,160,255,0.9), rgba(180,80,255,0.9));
+      box-shadow: 0 0 6px rgba(130,120,255,0.6);
+    }
+
+    /* ── Pulse row ── */
+    .pulse-wrap {
+      margin-top: 28px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .pulse-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: rgba(60,220,120,1);
+      box-shadow: 0 0 10px rgba(60,220,120,0.8), 0 0 20px rgba(60,220,120,0.4);
+      animation: pulse 1s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(0.65); }
+    }
+    .pulse-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 0.64rem;
+      letter-spacing: 0.32em;
+      color: rgba(255,255,255,0.38);
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 540px) {
+      .card { padding: 36px 22px 32px; border-radius: 20px; }
+      .header { margin-bottom: 28px; }
+      .divider { margin: 22px 0; }
+      .sec-section { margin-top: 22px; }
+      .ampm-col { margin-top: 8px; margin-left: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="scanlines"></div>
+
+  <!-- Fullscreen button -->
+  <button class="fs-btn" id="fsBtn" title="Toggle fullscreen">
+    <svg id="fsIcon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M3 3h6v2H5v4H3V3zm12 0h6v6h-2V5h-4V3zM3 13h2v4h4v2H3v-6zm16 4h-4v2h6v-6h-2v4z"/>
+    </svg>
+  </button>
+
+  <div class="card">
+    <span class="corner corner-tl"></span>
+    <span class="corner corner-tr"></span>
+    <span class="corner corner-bl"></span>
+    <span class="corner corner-br"></span>
+
+    <div class="header">
+      <div class="header-line"></div>
+      <div class="header-text">India Standard Time</div>
+      <div class="header-line right"></div>
+    </div>
+
+    <div class="time-wrap">
+      <div id="timeDisplay">12:00:00</div>
+      <div class="ampm-col">
+        <div id="ampmDisplay">AM</div>
+        <div class="ist-pill">IST +5:30</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div id="dateDisplay">MON – JAN 01, 2026</div>
+
+    <div class="sec-section">
+      <div class="sec-row">
+        <div class="sec-label">Seconds</div>
+        <div id="secNum">00 / 59</div>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="secBar" style="width:0%"></div>
+      </div>
+      <div class="ticks" id="ticks"></div>
+    </div>
+
+    <div class="pulse-wrap">
+      <div class="pulse-dot"></div>
+      <div class="pulse-label">Live &nbsp;·&nbsp; UTC +05:30</div>
+    </div>
+  </div>
+
+  <script>
+    // Build 60 tick marks
+    var ticksEl = document.getElementById('ticks');
+    for (var i = 0; i < 60; i++) {
+      var t = document.createElement('div');
+      t.className = 'tick';
+      ticksEl.appendChild(t);
+    }
+
+    var DAYS   = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    var MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    function updateClock() {
+      var now   = new Date();
+      var utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
+      var ist   = new Date(utcMs + (5 * 3600000) + (30 * 60000));
+
+      var h = ist.getHours(), m = ist.getMinutes(), s = ist.getSeconds();
+      var ap = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+
+      document.getElementById('timeDisplay').textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+      document.getElementById('ampmDisplay').textContent = ap;
+      document.getElementById('dateDisplay').textContent =
+        DAYS[ist.getDay()] + ' – ' + MONTHS[ist.getMonth()] + ' ' + pad(ist.getDate()) + ', ' + ist.getFullYear();
+
+      document.getElementById('secBar').style.width = ((s / 59) * 100) + '%';
+      document.getElementById('secNum').textContent  = pad(s) + ' / 59';
+
+      var ticks = document.querySelectorAll('.tick');
+      ticks.forEach(function(tick, i) { tick.classList.toggle('on', i < s); });
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Fullscreen toggle
+    var fsBtn  = document.getElementById('fsBtn');
+    var fsIcon = document.getElementById('fsIcon');
+    var ICON_EXPAND = '<path d="M3 3h6v2H5v4H3V3zm12 0h6v6h-2V5h-4V3zM3 13h2v4h4v2H3v-6zm16 4h-4v2h6v-6h-2v4z"/>';
+    var ICON_SHRINK = '<path d="M5 3h2v4H3V5h2V3zm14 0v2h2v4h-2V5h-2V3h2zm-4 16h-2v-4h4v2h-2v2zm-10 0v-2H3v-4h2v4h2v2H5z"/>';
+
+    function isFs() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
+    }
+    fsBtn.addEventListener('click', function() {
+      if (!isFs()) {
+        var el = document.documentElement;
+        if (el.requestFullscreen) el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        else if (el.mozRequestFullScreen) el.mozRequestFullScreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        else if (document.mozCancelFullScreen) document.mozCancelFullScreen();
+      }
+    });
+    function onFsChange() { fsIcon.innerHTML = isFs() ? ICON_SHRINK : ICON_EXPAND; }
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    document.addEventListener('mozfullscreenchange', onFsChange);
+  </script>
+</body>
+</html>
